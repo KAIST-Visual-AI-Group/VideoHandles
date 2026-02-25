@@ -1,0 +1,42 @@
+# ── PyTorch (CUDA 12.1) ──────────────────────────────────────────────────────
+# Install separately before running pip install -r requirements.txt:
+#   pip install torch==2.3.0 torchvision==0.18.0 xformers==0.0.26.post1 \
+#       --index-url https://download.pytorch.org/whl/cu121
+
+# ── Open-Sora (video generation backbone) ────────────────────────────────────
+git+https://github.com/hpcai-tech/Open-Sora.git
+
+# ── DUSt3R (3-D reconstruction) ──────────────────────────────────────────────
+git+https://github.com/naver/dust3r.git
+
+# ── Lang-SAM (language-guided segmentation) ──────────────────────────────────
+git+https://github.com/luca-medeiros/lang-segment-anything.git
+
+# ── jutils (author's personal utilities) ─────────────────────────────────────
+git+https://github.com/63days/jutils.git
+
+# ── Core deep-learning utilities ─────────────────────────────────────────────
+diffusers==0.27.2
+transformers==4.36.2
+accelerate==0.29.2
+einops==0.8.0
+timm==0.9.16
+safetensors==0.3.3
+huggingface-hub>=0.22
+
+# ── 3-D geometry ──────────────────────────────────────────────────────────────
+roma
+trimesh
+scipy
+numpy-quaternion
+
+# ── Video / image I/O ─────────────────────────────────────────────────────────
+av==13.0.0
+imageio==2.31.1
+opencv-python-headless==4.8.0.76
+Pillow==10.0.0
+
+# ── Config / misc ─────────────────────────────────────────────────────────────
+omegaconf==2.3.0
+tqdm
+matplotlib
