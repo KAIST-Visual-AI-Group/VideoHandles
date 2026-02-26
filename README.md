@@ -47,24 +47,59 @@ At each denoising step:
 
 ## Installation
 
-### 1. Create the conda environment
+### Option A — one-shot script (recommended)
+
+```bash
+bash install.sh
+conda activate videohandles
+```
+
+This creates the conda environment, installs all dependencies, patches Open-Sora
+(see below), and installs DUSt3R and Lang-SAM.
+
+### Option B — manual steps
+
+#### 1. Create the conda environment
 
 ```bash
 conda env create -f environment.yml
 conda activate videohandles
 ```
 
-### 2. Install PyTorch with CUDA 12.1
+#### 2. Install PyTorch with CUDA 12.1
 
 ```bash
 pip install torch==2.3.0 torchvision==0.18.0 xformers==0.0.26.post1 \
     --index-url https://download.pytorch.org/whl/cu121
 ```
 
-### 3. Install remaining dependencies
+#### 3. Install remaining dependencies
 
 ```bash
 pip install -r requirements.txt
+```
+
+#### 4. Install and patch Open-Sora
+
+VideoHandles requires Open-Sora's STDiT3 model to expose intermediate Q/K/V
+attention features for the guidance loss.  Two files are patched automatically
+by `install.sh`; if you install manually, copy them yourself:
+
+```bash
+pip install "git+https://github.com/hpcai-tech/Open-Sora.git"
+
+# Find where opensora was installed, then overwrite the two modified files:
+OPENSORA_PKG=$(python -c "import opensora, os; print(os.path.dirname(opensora.__file__))")
+cp opensora_patch/models/stdit/stdit3.py  "$OPENSORA_PKG/models/stdit/stdit3.py"
+cp opensora_patch/models/layers/blocks.py "$OPENSORA_PKG/models/layers/blocks.py"
+```
+
+#### 5. Install DUSt3R and Lang-SAM
+
+```bash
+pip install "git+https://github.com/naver/dust3r.git"
+pip install "git+https://github.com/luca-medeiros/lang-segment-anything.git" \
+            "git+https://github.com/63days/jutils.git"
 ```
 
 > **Note on `flash-attn`:** For best performance, also install Flash Attention:
@@ -72,7 +107,7 @@ pip install -r requirements.txt
 > pip install flash-attn==2.6.3 --no-build-isolation
 > ```
 
-### 4. Download model checkpoints
+### Download model checkpoints
 
 | Model | Download |
 |-------|----------|
@@ -93,8 +128,26 @@ in `scripts/`.
 bash scripts/step1_generate_video.sh
 ```
 
-This runs Open-Sora inference and saves both the decoded video **and** the
-latent trajectory (`zs.pt`) required by VideoHandles.
+This calls `generate_video.py`, which runs the Open-Sora denoising loop and
+saves:
+
+```
+data/output_videos/sample_0000/
+├── video.mp4   – decoded video
+└── zs.pt       – latent trajectory [z_T, …, z_0] required by VideoHandles
+```
+
+Edit `PROMPT` and other variables at the top of `scripts/step1_generate_video.sh`
+to match your scene.  You can also call the script directly:
+
+```bash
+python generate_video.py \
+    --prompt "A person playing pool" \
+    --save_dir ./data/output_videos \
+    --resolution 240p --aspect_ratio 1:1 --num_frames 2s \
+    --dit_path hpcai-tech/OpenSora-STDiT-v3 \
+    --vae_path hpcai-tech/OpenSora-VAE-v1.2
+```
 
 ### Step 2 – Extract frames
 
@@ -189,16 +242,21 @@ python inference/edit_video.py \
 
 ```
 videohandles_release/
+├── generate_video.py            # Step 1 – generate video + save zs.pt
 ├── videohandles/
 │   ├── __init__.py
 │   └── denoising_functions.py   # Core algorithm: 3-D correspondence
 │                                #   + guided_denoising_from_traj()
 ├── inference/
-│   └── edit_video.py            # Main entry point (Step 5)
+│   └── edit_video.py            # Step 5 – VideoHandles editing entry point
 ├── preprocessing/
-│   ├── split_video_to_images.py # Extract frames from video (Step 2)
-│   ├── run_sam.py               # Lang-SAM segmentation (Step 3)
-│   └── run_dust3r.py            # DUSt3R 3-D reconstruction (Step 4)
+│   ├── split_video_to_images.py # Step 2 – extract frames from video
+│   ├── run_sam.py               # Step 3 – Lang-SAM segmentation
+│   └── run_dust3r.py            # Step 4 – DUSt3R 3-D reconstruction
+├── opensora_patch/              # Patched Open-Sora files (applied by install.sh)
+│   └── models/
+│       ├── stdit/stdit3.py      # STDiT3 with Q/K/V feature storage
+│       └── layers/blocks.py     # Attention block with feature caching
 ├── configs/
 │   └── inference/
 │       └── sample.py            # Open-Sora model config
@@ -208,7 +266,8 @@ videohandles_release/
 │   ├── step3_run_sam.sh
 │   ├── step4_run_dust3r.sh
 │   └── step5_edit_video.sh
-├── environment.yml              # Conda environment
+├── install.sh                   # One-shot environment setup
+├── environment.yml              # Conda environment spec
 └── requirements.txt             # Pip dependencies
 ```
 
