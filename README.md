@@ -235,6 +235,7 @@ python inference/edit_video.py \
 | `--feature_block_end_idx` | 14 | Last STDiT block index used for background guidance |
 | `--pc_mask_method` | `sam_max_filter` | Point-cloud masking strategy (`sam`, `sam_max_filter`, `bbox`) |
 | `--occlusion_aware` | 1 | Enable occlusion-aware correspondence |
+| `--gradient_checkpointing` | off | Recompute activations during backward to cut peak VRAM ~30 %; recommended for GPUs ≤ 48 GB |
 
 ---
 

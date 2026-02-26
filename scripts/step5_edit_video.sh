@@ -37,6 +37,11 @@ ROT_ANGLE=0.0
 DIT_PATH="hpcai-tech/OpenSora-STDiT-v3"
 VAE_PATH="hpcai-tech/OpenSora-VAE-v1.2"
 
+# ── Memory ───────────────────────────────────────────────────────────────────
+# Uncomment to enable gradient checkpointing (trades compute for ~30 % less VRAM).
+# Recommended for GPUs with ≤ 48 GB, required for GPUs with < 40 GB.
+# GRADIENT_CHECKPOINTING="--gradient_checkpointing"
+
 # ── Hyper-parameters (paper defaults) ────────────────────────────────────────
 LR=650
 BG_LR=100
@@ -82,4 +87,5 @@ python inference/edit_video.py \
     --use_null_for_orig 1 \
     --use_fg_attn_map 1 \
     --orig_obj_random_init 1 \
-    --save_image_together
+    --save_image_together \
+    ${GRADIENT_CHECKPOINTING:-}

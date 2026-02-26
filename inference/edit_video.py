@@ -31,6 +31,7 @@ from opensora.utils.inference_utils import (
     load_prompts,
     prepare_multi_resolution_info,
 )
+from opensora.acceleration.checkpoint import set_grad_checkpoint
 from opensora.utils.misc import to_torch_dtype
 
 
@@ -210,6 +211,9 @@ def main(args):
     for m in [text_encoder.t5.model, vae, model]:
         for p in m.parameters():
             p.requires_grad_(False)
+
+    if args.gradient_checkpointing:
+        set_grad_checkpoint(model)
 
     if args.prompt is None:
         prompts = load_prompts(args.prompt_path)
@@ -466,5 +470,10 @@ if __name__ == "__main__":
     parser.add_argument("--bg_scheduling", type=int, default=0)
     parser.add_argument("--occlusion_aware", type=int, default=1)
     parser.add_argument("--use_temporal", type=int, default=0)
+    parser.add_argument(
+        "--gradient_checkpointing",
+        action="store_true",
+        help="Enable gradient checkpointing to reduce peak VRAM (trades compute for memory).",
+    )
     args = parser.parse_args()
     main(args)
