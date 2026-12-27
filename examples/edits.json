@@ -1,0 +1,48 @@
+[
+  {
+    "dir": "data/wan/scooter",
+    "tag": "edit",
+    "bg_prompt": "An empty cobblestone street in front of a long pastel yellow wall with green shutters, warm Mediterranean sunlight, photorealistic.",
+    "rot_angle": 30
+  },
+  {
+    "dir": "data/wan/chest",
+    "tag": "edit",
+    "bg_prompt": "An empty sandy sea floor with sun rays through blue water and small fish in the distance, underwater photography, photorealistic.",
+    "tx": 0.3,
+    "rot_angle": -35
+  },
+  {
+    "dir": "data/wan/van",
+    "tag": "edit",
+    "bg_prompt": "A vast empty white salt flat with distant purple mountains and a glowing sunset sky, photorealistic, cinematic.",
+    "tx": 0.3,
+    "rot_angle": 25
+  },
+  {
+    "dir": "data/wan/pumpkin",
+    "tag": "edit",
+    "bg_prompt": "An empty old wooden porch at night, thin fog drifting over the garden behind it, moody light, photorealistic.",
+    "tx": 0.3,
+    "rot_angle": 30
+  },
+  {
+    "dir": "data/wan/tent",
+    "tag": "edit",
+    "bg_prompt": "An empty snowy plain at night under bright green northern lights and stars, cinematic night photography.",
+    "tx": 0.3,
+    "fg_warp_end": 12
+  },
+  {
+    "dir": "data/wan/teapot",
+    "tag": "edit",
+    "bg_prompt": "An empty long wooden table in a sunlit kitchen, soft morning light, photorealistic.",
+    "tx": 0.25
+  },
+  {
+    "dir": "data/wan/chess",
+    "tag": "edit",
+    "bg_prompt": "An empty clipped lawn in a misty formal garden with tall hedges far behind, early morning light, photorealistic.",
+    "tx": 0.35
+  }
+]

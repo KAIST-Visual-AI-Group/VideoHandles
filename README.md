@@ -1,297 +1,149 @@
 # VideoHandles: Editing 3D Object Compositions in Videos Using Video Generative Priors
 
-Official implementation of **VideoHandles**, a method for editing 3D object
-compositions in videos by leveraging video diffusion model priors and 3D scene
-reconstruction.
+[Juil Koo](https://63days.github.io), Paul Guerrero, Chun-Hao Paul Huang, Duygu Ceylan, Minhyuk Sung<br>
+CVPR 2025 | [Paper](https://arxiv.org/abs/2503.01107) | [Project page](https://videohandles.github.io)
 
-> **VideoHandles: Editing 3D Object Compositions in Videos Using Video Generative Priors**
-> [Paper] | [Project Page]
+VideoHandles moves or rotates an object inside a generated video. The object is edited in
+3D, so it keeps its place in the scene while the camera moves. It needs no training: the video model's own features guide the edit.
 
----
+> **This release runs on Wan 2.2.** The results in the paper were made with older video
+> models such as Open-Sora, which are not part of this release. Expect results that look
+> different from the paper, and do not use this code to reproduce its reported numbers.
 
-## Overview
+## Results with Wan 2.2
 
-VideoHandles lets you translate or rotate an object inside a generated video
-while preserving temporal consistency and background coherence.
+Left: source video. The dashed axes mark where the object is and the solid axes where it is
+moved to (red is right, green is up, blue points towards the camera). Right: the edited video.
 
-**Pipeline**
+**Rotate 30°** (`--rot_angle 30`)<br>
+![scooter](assets/scooter.webp)
 
-```
-1. Generate video       (Open-Sora)
-       ↓
-2. Extract frames
-       ↓
-3. Segment target object   (Lang-SAM)
-       ↓
-4. Reconstruct 3-D scene   (DUSt3R)
-       ↓  ← 2-D mask projected to 3-D point cloud
-5. Edit video              (VideoHandles – guided_denoising_from_traj)
-       ↑  ← 3-D features transformed & projected back to 2-D
-```
+**Rotate 35° and move right** (`--tx 0.3 --rot_angle -35`)<br>
+![chest](assets/chest.webp)
 
-### Core algorithm
+**Rotate 25° and move right** (`--tx 0.3 --rot_angle 25`)<br>
+![van](assets/van.webp)
 
-`videohandles/denoising_functions.py` → `guided_denoising_from_traj()`
+**Rotate 30° and move right** (`--tx 0.3 --rot_angle 30`)<br>
+![pumpkin](assets/pumpkin.webp)
 
-At each denoising step:
-1. Extract spatial/temporal attention features (Q, K, V) from the source video
-   latents.
-2. Compute 3-D correspondences between source and target positions using the
-   DUSt3R point cloud and camera parameters.
-3. Transfer the features along the 3-D correspondences to their new 2-D
-   projected positions.
-4. Optimise the noisy latent so its features match the transferred features
-   (foreground) while preserving the background.
+**Move right** (`--tx 0.3 --fg_warp_end 12`)<br>
+![tent](assets/tent.webp)
 
----
+**Move right** (`--tx 0.25`)<br>
+![teapot](assets/teapot.webp)
+
+**Move right** (`--tx 0.35`)<br>
+![chess](assets/chess.webp)
+
+All clips were generated and edited with Wan 2.2 T2V-A14B at 832x480 and 81 frames, with source
+and edit seeds fixed (42 and 0), and picked from a larger set. The prompts and edits are in
+[`examples/`](examples). The runs used the fp16 weights repackaged by Comfy-Org.
+
+**What does not work yet.** A new object can appear where the original one stood, which
+another `--seed` or a more precise `--bg_prompt` does not always fix; the pumpkin above leaves
+a dark table behind. Fine details such as printed panels can change, and so can the background
+right behind the object. Rotations beyond about 40° were not tested with this model.
 
 ## Installation
 
-### Option A — one-shot script (recommended)
-
 ```bash
 bash install.sh
-conda activate videohandles
+conda activate videohandles_wan
 ```
 
-This creates the conda environment, installs all dependencies, patches Open-Sora
-(see below), and installs DUSt3R and Lang-SAM.
+This creates a Python 3.10 environment with PyTorch 2.7.1 (CUDA 12.8) and clones the 3D
+models into `third_party/`. The weights download on first use, except for VGGT-Ω:
 
-### Option B — manual steps
+| Model | Weights | Licence of the weights |
+|---|---|---|
+| Wan 2.2 T2V-A14B | [`Wan-AI/Wan2.2-T2V-A14B-Diffusers`](https://huggingface.co/Wan-AI/Wan2.2-T2V-A14B-Diffusers) (automatic, about 126 GB for the two transformers) | Apache 2.0 |
+| Depth Anything 3 | [`depth-anything/DA3-GIANT-1.1`](https://huggingface.co/depth-anything/DA3-GIANT-1.1) (automatic) | **CC BY-NC 4.0, non-commercial** |
+| | [`depth-anything/DA3-BASE`](https://huggingface.co/depth-anything/DA3-BASE), smaller | Apache 2.0 |
+| VGGT-Ω (optional) | request access at [facebookresearch/vggt-omega](https://github.com/facebookresearch/vggt-omega), then pass `--vggt_ckpt` | **FAIR Noncommercial** |
 
-#### 1. Create the conda environment
-
-```bash
-conda env create -f environment.yml
-conda activate videohandles
-```
-
-#### 2. Install PyTorch with CUDA 12.1
-
-```bash
-pip install torch==2.3.0 torchvision==0.18.0 xformers==0.0.26.post1 \
-    --index-url https://download.pytorch.org/whl/cu121
-```
-
-#### 3. Install remaining dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-#### 4. Install and patch Open-Sora
-
-VideoHandles requires Open-Sora's STDiT3 model to expose intermediate Q/K/V
-attention features for the guidance loss.  Two files are patched automatically
-by `install.sh`; if you install manually, copy them yourself:
-
-```bash
-pip install "git+https://github.com/hpcai-tech/Open-Sora.git"
-
-# Find where opensora was installed, then overwrite the two modified files:
-OPENSORA_PKG=$(python -c "import opensora, os; print(os.path.dirname(opensora.__file__))")
-cp opensora_patch/models/stdit/stdit3.py  "$OPENSORA_PKG/models/stdit/stdit3.py"
-cp opensora_patch/models/layers/blocks.py "$OPENSORA_PKG/models/layers/blocks.py"
-```
-
-#### 5. Install DUSt3R and Lang-SAM
-
-```bash
-pip install "git+https://github.com/naver/dust3r.git"
-pip install "git+https://github.com/luca-medeiros/lang-segment-anything.git" \
-            "git+https://github.com/63days/jutils.git"
-```
-
-> **Note on `flash-attn`:** For best performance, also install Flash Attention:
-> ```bash
-> pip install flash-attn==2.6.3 --no-build-isolation
-> ```
-
-### Download model checkpoints
-
-| Model | Download |
-|-------|----------|
-| Open-Sora STDiT-v3 | Auto-downloaded from HuggingFace (`hpcai-tech/OpenSora-STDiT-v3`) |
-| Open-Sora VAE v1.2 | Auto-downloaded from HuggingFace (`hpcai-tech/OpenSora-VAE-v1.2`) |
-| DUSt3R ViT-L / 512-dpt | [Download](https://download.europe.naverlabs.com/ComputerVision/DUSt3R/DUSt3R_ViTLarge_BaseDecoder_512_dpt.pth) → `./checkpoints/` |
-
----
+Measured on one RTX PRO 6000 (96 GB): generating a clip takes about 10 minutes and 30 GB of
+GPU memory, an edit about 21 minutes and 60 GB.
 
 ## Usage
 
-Run the five pipeline steps below. Each step has a convenience shell script
-in `scripts/`.
+```bash
+export PYTHONPATH=.:third_party/Depth-Anything-3/src:third_party/vggt-omega
+```
 
-### Step 1 – Generate a source video
+**1. Generate a source video.** This also saves the denoising trajectory that the edit needs.
 
 ```bash
-bash scripts/step1_generate_video.sh
+python generate_video_wan.py --name bench --prompt "A single wooden park bench stands on a wide green lawn, left of the center, with tall trees far in the background. The camera tracks sideways to the right."
 ```
 
-This calls `generate_video.py`, which runs the Open-Sora denoising loop and
-saves:
-
-```
-data/output_videos/sample_0000/
-├── video.mp4   – decoded video
-└── zs.pt       – latent trajectory [z_T, …, z_0] required by VideoHandles
-```
-
-Edit `PROMPT` and other variables at the top of `scripts/step1_generate_video.sh`
-to match your scene.  You can also call the script directly:
+**2. Segment the object** by name, with Grounding DINO and SAM 2.
 
 ```bash
-python generate_video.py \
-    --prompt "A person playing pool" \
-    --save_dir ./data/output_videos \
-    --resolution 240p --aspect_ratio 1:1 --num_frames 2s \
-    --dit_path hpcai-tech/OpenSora-STDiT-v3 \
-    --vae_path hpcai-tech/OpenSora-VAE-v1.2
+python preprocessing/segment_object_wan.py --dir data/wan/bench --object "wooden bench"
 ```
 
-### Step 2 – Extract frames
+**3. Reconstruct the scene.** Add `--model vggt_omega` to switch from Depth Anything 3.
 
 ```bash
-bash scripts/step2_extract_frames.sh <path/to/video.mp4> <num_frames>
+python preprocessing/reconstruct_wan.py --dir data/wan/bench
 ```
 
-Frames are saved to `<video_name>/frame=XXXX.png`.
-
-### Step 3 – Segment the target object (Lang-SAM)
+**4. Edit.** Check the planned position first with `--layout_only`, which takes seconds.
 
 ```bash
-bash scripts/step3_run_sam.sh
+python inference/edit_video_wan.py --dir data/wan/bench --tag right --tx 0.25 \
+    --bg_prompt "An empty wide green lawn with short grass, tall trees far in the background."
 ```
 
-Masks are saved to `<frame_dir>/sam-masks-<object_name>/`.
-Edit `INPUT_DIR` and `OBJECT_NAME` inside the script to match your scene.
+To repeat the examples above, run step 1 with `--prompt_file examples/prompts.json`, steps 2
+and 3 for each clip with the `object` name given there, and step 4 with `--jobs examples/edits.json`.
 
-Alternatively, call directly:
+The result is in `outputs/wan/bench_right/`: `video.mp4`, `source_axes.mp4`,
+`side_by_side.mp4`, `layout.jpg` and `meta.json` with every setting.
 
-```bash
-python preprocessing/run_sam.py \
-    --input_dir ./data/output_videos/sample_0000/video \
-    --object_name "pool table"
-```
+| Argument | Default | Meaning |
+|---|---|---|
+| `--tx --ty --tz` | 0 | Move right, up and away from the camera. 1.0 is the frame width at the object's depth, so `--tx 0.25` is a quarter of the frame |
+| `--rot_axis --rot_angle` | `0 1 0`, 0 | Rotation about the object's centre, in degrees |
+| `--bg_prompt` | empty | What should appear where the object was. Set it if something unwanted shows up there |
+| `--lr` | 0.05 | Strength of the guidance. Too high gives glowing or discoloured objects |
+| `--fg_warp_end` | 3 | Steps that start from the moved source latent. 12 keeps the object's details better when it is moved without rotation |
+| `--vacated_fill_end` | 15 | Steps in which the object's old place starts from its surroundings. 0 starts from noise and more often leaves a new object there |
+| `--guidance_end` | 25 | Number of guided steps, out of 40 |
+| `--layers` | `8 12 16 20` | Attention blocks whose features are matched |
+| `--mask_dilation` | 2 | Margin around the edited area, in latent pixels |
+| `--seed` | 0 | Noise in the edited area |
 
-### Step 4 – 3-D reconstruction (DUSt3R)
+### Differences from the paper
 
-```bash
-bash scripts/step4_run_dust3r.sh
-```
+The algorithm is the same: source features are moved along 3D correspondences and the
+latent is optimised to match them. Wan needed these changes:
 
-Reads frames + SAM masks, runs DUSt3R, and saves a `3d_mask.pkl` file containing:
-- `pts3d` – 3-D point positions
-- `pts_mask` – binary object membership for each point
-- `extrinsics` / `intrinsics` – per-frame camera parameters
-- `output_size` – image resolution used for the reconstruction
-
-Alternatively:
-
-```bash
-python preprocessing/run_dust3r.py \
-    --input_folder ./data/output_videos/sample_0000/video \
-    --weights_path ./checkpoints/DUSt3R_ViTLarge_BaseDecoder_512_dpt.pth
-```
-
-### Step 5 – Edit the video (VideoHandles)
-
-```bash
-bash scripts/step5_edit_video.sh
-```
-
-Edit `SRC_ZTS_PATH`, `PROMPT`, and the transform variables (`TX`, `TY`, `TZ`,
-`ROT_AXIS`, `ROT_ANGLE`) inside the script.
-
-For a direct Python call:
-
-```bash
-python inference/edit_video.py \
-    --src_zts_path ./data/output_videos/sample_0000/zs.pt \
-    --prompt "A person playing pool" \
-    --tx 0.3 \
-    --output_top_dir ./outputs \
-    --tag my_edit \
-    --cfg_path configs/inference/sample.py \
-    --dit_path hpcai-tech/OpenSora-STDiT-v3 \
-    --vae_path hpcai-tech/OpenSora-VAE-v1.2
-```
-
----
-
-## Key arguments for `inference/edit_video.py`
-
-| Argument | Default | Description |
-|----------|---------|-------------|
-| `--src_zts_path` | – | Path to `zs.pt` (source video latents) |
-| `--prompt` | – | Text prompt used to generate the source video |
-| `--tx / --ty / --tz` | 0 | Translation in 3-D camera space (positive x = right, y = up, z = forward) |
-| `--rot_axis` | `0 1 0` | Rotation axis (unit vector, 3 floats) |
-| `--rot_angle` | 0 | Rotation angle in degrees |
-| `--lr` | 650 | Foreground feature guidance learning rate |
-| `--bg_lr` | 100 | Background feature guidance learning rate |
-| `--guidance_end` | 20 | Denoising step at which guidance stops (out of 30) |
-| `--feature_block_start_idx` | 0 | First STDiT block index used for background guidance |
-| `--feature_block_end_idx` | 14 | Last STDiT block index used for background guidance |
-| `--pc_mask_method` | `sam_max_filter` | Point-cloud masking strategy (`sam`, `sam_max_filter`, `bbox`) |
-| `--occlusion_aware` | 1 | Enable occlusion-aware correspondence |
-| `--gradient_checkpointing` | off | Recompute activations during backward to cut peak VRAM ~30 %; recommended for GPUs ≤ 48 GB |
-
----
-
-## Repository structure
-
-```
-videohandles_release/
-├── generate_video.py            # Step 1 – generate video + save zs.pt
-├── videohandles/
-│   ├── __init__.py
-│   └── denoising_functions.py   # Core algorithm: 3-D correspondence
-│                                #   + guided_denoising_from_traj()
-├── inference/
-│   └── edit_video.py            # Step 5 – VideoHandles editing entry point
-├── preprocessing/
-│   ├── split_video_to_images.py # Step 2 – extract frames from video
-│   ├── run_sam.py               # Step 3 – Lang-SAM segmentation
-│   └── run_dust3r.py            # Step 4 – DUSt3R 3-D reconstruction
-├── opensora_patch/              # Patched Open-Sora files (applied by install.sh)
-│   └── models/
-│       ├── stdit/stdit3.py      # STDiT3 with Q/K/V feature storage
-│       └── layers/blocks.py     # Attention block with feature caching
-├── configs/
-│   └── inference/
-│       └── sample.py            # Open-Sora model config
-├── scripts/
-│   ├── step1_generate_video.sh
-│   ├── step2_extract_frames.sh
-│   ├── step3_run_sam.sh
-│   ├── step4_run_dust3r.sh
-│   └── step5_edit_video.sh
-├── install.sh                   # One-shot environment setup
-├── environment.yml              # Conda environment spec
-└── requirements.txt             # Pip dependencies
-```
-
----
+- Queries, keys and values come from four of Wan's joint space-time attention blocks. The
+  paper used the spatial attention blocks of Open-Sora.
+- The gradient is normalised and applied only around the object's new place.
+- The object's old place starts from a smooth blend of its surroundings and can follow a short
+  background prompt instead of an empty one.
+- When an object is rotated, the model paints the sides that the source video never showed.
+- The scene is reconstructed with a newer model than the paper's DUSt3R.
+- Depth at the object's outline is cleaned before the object is moved.
 
 ## Citation
 
-If you use VideoHandles in your research, please cite:
-
 ```bibtex
-@article{videohandles2024,
-  title   = {VideoHandles: Editing 3D Object Compositions in Videos Using Video Generative Priors},
-  author  = {},
-  journal = {},
-  year    = {2024}
+@inproceedings{koo2025videohandles,
+  title     = {VideoHandles: Editing 3D Object Compositions in Videos Using Video Generative Priors},
+  author    = {Koo, Juil and Guerrero, Paul and Huang, Chun-Hao Paul and Ceylan, Duygu and Sung, Minhyuk},
+  booktitle = {CVPR},
+  year      = {2025}
 }
 ```
 
----
-
 ## Acknowledgements
 
-VideoHandles builds on:
-- [Open-Sora](https://github.com/hpcai-tech/Open-Sora) — video generation backbone
-- [DUSt3R](https://github.com/naver/dust3r) — 3-D scene reconstruction
-- [Lang-SAM](https://github.com/luca-medeiros/lang-segment-anything) — language-guided segmentation
+[Wan](https://github.com/Wan-Video/Wan2.2), [Diffusers](https://github.com/huggingface/diffusers),
+[Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3),
+[VGGT-Ω](https://github.com/facebookresearch/vggt-omega),
+[SAM 2](https://github.com/facebookresearch/sam2),
+and [Grounding DINO](https://github.com/IDEA-Research/GroundingDINO).

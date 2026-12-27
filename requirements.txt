@@ -1,26 +1,27 @@
-# ── Core deep-learning utilities ─────────────────────────────────────────────
-diffusers==0.27.2
-transformers==4.36.2
-accelerate==0.29.2
-einops==0.8.0
-timm==0.9.16
-safetensors==0.3.3
-huggingface-hub>=0.22
-tokenizers==0.15.2
-
-# ── 3-D geometry ──────────────────────────────────────────────────────────────
+diffusers==0.35.2
+transformers==4.57.6
+accelerate
+safetensors
+sentencepiece
+ftfy
+numpy
+scipy
+pillow
+imageio[ffmpeg]
+opencv-python-headless
+einops
+tqdm
+# Depth Anything 3 and VGGT-Omega
+matplotlib
 roma
 trimesh
-scipy
-numpy-quaternion
-
-# ── Video / image I/O ─────────────────────────────────────────────────────────
-av==13.0.0
-imageio==2.31.1
-opencv-python-headless==4.8.0.76
-Pillow==10.0.0
-
-# ── Config / misc ─────────────────────────────────────────────────────────────
-omegaconf==2.3.0
-tqdm
-matplotlib
+omegaconf
+evo
+e3nn
+moviepy==1.0.3
+plyfile
+pillow_heif
+pycolmap
+addict
+requests
+scikit-learn

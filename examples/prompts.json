@@ -1,0 +1,37 @@
+{
+  "scooter": {
+    "prompt": "A shiny red vintage scooter is parked on a cobblestone street, left of the center, in front of a long pastel yellow wall with green shutters. The rest of the street is empty. The camera tracks sideways to the right in one smooth, continuous move, with clear parallax between the scooter and the background. The scooter does not move. Warm Mediterranean sunlight, photorealistic.",
+    "seed": 42,
+    "object": "red scooter"
+  },
+  "chest": {
+    "prompt": "An open wooden treasure chest full of gold coins rests on a sandy sea floor, left of the center. Sun rays shine through the blue water and small fish swim in the distance. The rest of the sea floor is empty. The camera tracks sideways to the right in one smooth, continuous move, with clear parallax between the treasure chest and the background. The treasure chest does not move. Underwater photography, photorealistic, cinematic.",
+    "seed": 42,
+    "object": "treasure chest"
+  },
+  "van": {
+    "prompt": "A turquoise and white vintage camper van is parked on a vast white salt flat, left of the center, with distant purple mountains and a glowing sunset sky. The rest of the salt flat is empty. The camera tracks sideways to the right in one smooth, continuous move, with clear parallax between the camper van and the background. The camper van does not move. Photorealistic, cinematic.",
+    "seed": 42,
+    "object": "turquoise camper van"
+  },
+  "pumpkin": {
+    "prompt": "A carved Halloween pumpkin glows from within on the left side of an old wooden porch at night. Thin fog drifts over the garden behind it. The rest of the porch is empty. The camera arcs around the pumpkin in one smooth, continuous move, with clear parallax between the pumpkin and the background. The pumpkin does not move. Moody light, photorealistic, sharp details.",
+    "seed": 42,
+    "object": "carved pumpkin"
+  },
+  "tent": {
+    "prompt": "A glowing orange camping tent stands on a snowy plain, left of the center, under bright green northern lights that ripple across the starry sky. The rest of the plain is empty. The camera tracks sideways to the right in one smooth, continuous move, with clear parallax between the tent and the background. The tent does not move. Cinematic night photography, sharp details.",
+    "seed": 42,
+    "object": "orange tent"
+  },
+  "teapot": {
+    "prompt": "A white ceramic teapot stands on the left side of a long wooden table in a sunlit kitchen. The rest of the table is empty. The camera arcs to the right around the table in one smooth, continuous move, with clear parallax between the table and the background. The teapot and the room do not move. Soft morning light, photorealistic, sharp details.",
+    "seed": 42,
+    "object": "teapot"
+  },
+  "chess": {
+    "prompt": "A giant wooden chess knight stands on a clipped lawn in a misty formal garden, left of the center, with tall hedges far behind. The rest of the lawn is empty. The camera arcs around the chess knight in one smooth, continuous move, with clear parallax between the chess knight and the background. The chess knight does not move. Early morning light, photorealistic, cinematic.",
+    "seed": 42,
+    "object": "chess knight"
+  }
+}
