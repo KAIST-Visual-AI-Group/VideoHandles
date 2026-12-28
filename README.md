@@ -116,7 +116,7 @@ The prompts and edits of the examples above are in [`examples/`](examples). Pass
 
 ## Acknowledgements
 
-We are deeply grateful to [Yunhong Min](https://myh4832.github.io/) for generously helping us with the experiments.
+We sincerely thank [Yunhong Min](https://myh4832.github.io/) for his help with the experiments.
 
 This code builds on [Wan](https://github.com/Wan-Video/Wan2.2), [Diffusers](https://github.com/huggingface/diffusers),
 [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3),
