@@ -16,9 +16,8 @@
 
 **TL;DR** VideoHandles applies a 3D transform to an object in a video, with no training.
 
-> **This release runs on Wan 2.2.** The results in the paper were made with older video
-> models such as Open-Sora, which are not part of this release. Expect results that look
-> different from the paper, and do not use this code to reproduce its reported numbers.
+> This release uses the recent video model **Wan 2.2**, unlike the official version in the
+> paper, which uses Open-Sora.
 
 ## Results
 
