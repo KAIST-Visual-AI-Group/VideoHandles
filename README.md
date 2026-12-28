@@ -14,9 +14,7 @@
 
 </div>
 
-VideoHandles applies a 3D transform to an object in a video. The edit is made in 3D, so the
-object keeps its place in the scene while the camera moves. It needs no training: the video
-model's own features guide the edit.
+**TL;DR** VideoHandles applies a 3D transform to an object in a video, with no training.
 
 > **This release runs on Wan 2.2.** The results in the paper were made with older video
 > models such as Open-Sora, which are not part of this release. Expect results that look
