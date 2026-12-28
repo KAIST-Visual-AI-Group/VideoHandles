@@ -29,13 +29,11 @@ video model's own features guide the edit.
     <th width="50%">Source video and planned move</th>
     <th width="50%">Edited video</th>
   </tr>
-  <tr><td colspan="2" align="center"><b>Rotate 30°</b><br><a href="assets/scooter.mp4"><img src="assets/scooter.webp" alt="scooter: rotate 30°" width="100%"></a></td></tr>
-  <tr><td colspan="2" align="center"><b>Rotate 35° and move right</b><br><a href="assets/chest.mp4"><img src="assets/chest.webp" alt="chest: rotate 35° and move right" width="100%"></a></td></tr>
-  <tr><td colspan="2" align="center"><b>Rotate 25° and move right</b><br><a href="assets/van.mp4"><img src="assets/van.webp" alt="van: rotate 25° and move right" width="100%"></a></td></tr>
-  <tr><td colspan="2" align="center"><b>Rotate 30° and move right</b><br><a href="assets/pumpkin.mp4"><img src="assets/pumpkin.webp" alt="pumpkin: rotate 30° and move right" width="100%"></a></td></tr>
-  <tr><td colspan="2" align="center"><b>Move right</b><br><a href="assets/tent.mp4"><img src="assets/tent.webp" alt="tent: move right" width="100%"></a></td></tr>
-  <tr><td colspan="2" align="center"><b>Move right</b><br><a href="assets/teapot.mp4"><img src="assets/teapot.webp" alt="teapot: move right" width="100%"></a></td></tr>
-  <tr><td colspan="2" align="center"><b>Move right</b><br><a href="assets/chess.mp4"><img src="assets/chess.webp" alt="chess: move right" width="100%"></a></td></tr>
+  <tr><td colspan="2" align="center"><a href="assets/scooter.mp4"><img src="assets/scooter.webp" alt="scooter" width="100%"></a></td></tr>
+  <tr><td colspan="2" align="center"><a href="assets/chest.mp4"><img src="assets/chest.webp" alt="chest" width="100%"></a></td></tr>
+  <tr><td colspan="2" align="center"><a href="assets/pumpkin.mp4"><img src="assets/pumpkin.webp" alt="pumpkin" width="100%"></a></td></tr>
+  <tr><td colspan="2" align="center"><a href="assets/tent.mp4"><img src="assets/tent.webp" alt="tent" width="100%"></a></td></tr>
+  <tr><td colspan="2" align="center"><a href="assets/teapot.mp4"><img src="assets/teapot.webp" alt="teapot" width="100%"></a></td></tr>
 </table>
 
 The dashed white box marks the object's old pose and the green box its new one. The first

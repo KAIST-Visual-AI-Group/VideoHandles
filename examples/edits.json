@@ -13,13 +13,6 @@
     "rot_angle": -35
   },
   {
-    "dir": "data/wan/van",
-    "tag": "edit",
-    "bg_prompt": "A vast empty white salt flat with distant purple mountains and a glowing sunset sky, photorealistic, cinematic.",
-    "tx": 0.3,
-    "rot_angle": 25
-  },
-  {
     "dir": "data/wan/pumpkin",
     "tag": "edit",
     "bg_prompt": "An empty old wooden porch at night, thin fog drifting over the garden behind it, moody light, photorealistic.",
@@ -38,11 +31,5 @@
     "tag": "edit",
     "bg_prompt": "An empty long wooden table in a sunlit kitchen, soft morning light, photorealistic.",
     "tx": 0.25
-  },
-  {
-    "dir": "data/wan/chess",
-    "tag": "edit",
-    "bg_prompt": "An empty clipped lawn in a misty formal garden with tall hedges far behind, early morning light, photorealistic.",
-    "tx": 0.35
   }
 ]
