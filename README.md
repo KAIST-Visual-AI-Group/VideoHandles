@@ -97,11 +97,10 @@ The result is saved in `outputs/wan/bench_right/`. Add `--layout_only` to previe
 The prompts and edits of the examples above are in [`examples/`](examples). Pass them with
 `--prompt_file examples/prompts.json` in step 1 and `--jobs examples/edits.json` in step 4.
 
-### Other changes from the paper
+### Differences from the paper
 
-- Features come from four of Wan's joint space-time attention blocks instead of spatial attention.
-- The gradient is normalised and applied only around the object's new place.
-- The object's old place starts from a smooth blend of its surroundings and can follow a background prompt.
+We take the features from Wan's joint space-time attention blocks, while the paper takes them from
+Open-Sora's spatial attention blocks.
 
 ## Citation
 
