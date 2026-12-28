@@ -2,14 +2,12 @@
 
 A dashed white box marks the old pose and a green box with a tinted front the new one. The
 boxes live in the reconstructed scene and are projected with its cameras, so they stay
-fixed to the scene while the camera moves. When the object is moved, the original is faded
-and a copy slides along with the green box. The copy is never rotated: the reconstruction
-only holds the sides that the source video shows, so a rotated copy would look like a
-squashed cardboard cutout. A rotation is shown by the box alone.
+fixed to the scene while the camera moves. The object itself is left as it is: the
+reconstruction only holds the sides that the source video shows, so a copy drawn at the new
+pose would look like a squashed cardboard cutout once it is rotated.
 """
 import cv2
 import numpy as np
-from scipy import ndimage
 from scipy.spatial.transform import Rotation, Slerp
 
 from .geometry import object_transform
@@ -96,18 +94,6 @@ def _draw_box(img, box, w2c, K, colour, dashed):
     return img
 
 
-def _outline(uv, H, W):
-    """Soft mask [H,W,1] of the area covered by projected points."""
-    m = np.zeros((H, W), bool)
-    for dy in (0, 1):
-        for dx in (0, 1):
-            x, y = (np.floor(uv - 0.5).astype(int) + [dx, dy]).T
-            ok = (x >= 0) & (x < W) & (y >= 0) & (y < H)
-            m[y[ok], x[ok]] = True
-    m = ndimage.binary_closing(np.pad(m, 6, mode="edge"), iterations=3)[6:-6, 6:-6] | m
-    return cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.0)[..., None]
-
-
 def draw_move(video, scene, t=(0, 0, 0), axis=(0, 1, 0), angle=0.0, intro=True, stride=4):
     """Draw the move given by `t`, `axis` and `angle` (see geometry.object_transform).
 
@@ -131,24 +117,12 @@ def draw_move(video, scene, t=(0, 0, 0), axis=(0, 1, 0), angle=0.0, intro=True, 
     def draw(f, u, r):
         """u: part of the shift, r: part of the rotation, both from 0 to 1."""
         M = object_transform(pts, scene["w2c"][0], scene["K"][0], scene["image_size"][1], [v * u for v in t], axis, angle * r)
-        old, img = box + drift[f], video[f].astype(np.float32)
+        old, img = box + drift[f], video[f]
         new = _apply(M, old)
-        if moves:
-            near = pts[frame == min(round(f / stride), len(scene["w2c"]) - 1)]
-            mask = _outline(_project(near, w2c[f], K[f])[0], H, W)
-            img = img * (1 - 0.8 * mask) + (img.mean(-1, keepdims=True) * 0.385 + 91) * 0.8 * mask
         face = img.copy()
         cv2.fillPoly(face, [np.round(_project(new, w2c[f], K[f])[0][front]).astype(int)], NEW, cv2.LINE_AA)
         img = cv2.addWeighted(face, 0.28, img, 0.72, 0)
-        if moves and r < 1:  # slide and scale the object's pixels as a whole
-            T = object_transform(pts, scene["w2c"][0], scene["K"][0], scene["image_size"][1], [v * u for v in t])
-            (a, b), z = _project(np.stack([middle[f], _apply(T, middle[f][None])[0]]), w2c[f], K[f])
-            k = z[0] / z[1]
-            A = np.array([[k, 0, b[0] - k * a[0]], [0, k, b[1] - k * a[1]]])
-            warp = lambda x: cv2.warpAffine(x, A, (W, H), flags=cv2.INTER_LINEAR)
-            alpha = 0.9 * (1 - r) * warp(mask)[..., None]
-            img = img * (1 - alpha) + warp(video[f]) * alpha
-        img = cv2.resize(img.clip(0, 255).astype(np.uint8), (W * SS, H * SS), interpolation=cv2.INTER_CUBIC)
+        img = cv2.resize(img, (W * SS, H * SS), interpolation=cv2.INTER_CUBIC)
         img = _draw_box(img, old, w2c[f], K[f], OLD, dashed=True)
         img = _draw_box(img, new, w2c[f], K[f], NEW, dashed=False)
         return cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)

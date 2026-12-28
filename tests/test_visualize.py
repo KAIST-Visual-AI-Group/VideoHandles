@@ -1,4 +1,4 @@
-"""CPU test: a flat square moved right shows up at the new place, the rest stays."""
+"""CPU test: the green box shows up at the new place, the object and the rest stay."""
 import sys
 from pathlib import Path
 
@@ -21,12 +21,11 @@ def test_draw_move():
     out, index = draw_move(video, scene, (0.4, 0, 0))
     assert len(out) == len(index) == 41 and (index[:36] == 0).all() and list(index[36:]) == [0, 1, 2, 3, 4]
     r, g, _ = out[-1][60, 130].astype(int)
-    assert r > 180 and g < 90  # the copy, 0.4 * 200 pixels to the right of the original
-    r, g, _ = out[-1][60, 50].astype(int)
-    assert abs(r - g) < 60  # the original is faded
+    assert g > r + 20  # tinted front of the new box, 0.4 * 200 pixels to the right
+    assert (abs(out[-1][60, 45].astype(int) - (220, 30, 30)) < 10).all()  # the object is left as it is
     assert (out[-1][5] == 128).all()  # untouched elsewhere
     out, _ = draw_move(video, scene, angle=30, intro=False)
-    assert out[-1][60, 50, 0] > 150 and len(out) == 5  # turned in place: no fading, no copy
+    assert len(out) == 5 and out[-1][60, 45, 1] > 60  # turned in place: the tint lies on the object
 
 
 if __name__ == "__main__":

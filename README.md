@@ -37,8 +37,7 @@ video model's own features guide the edit.
 </table>
 
 The dashed white box marks the object's old pose and the green box its new one. The first
-frame is held while the box moves: a copy of the object slides along with it, and a rotation is
-shown by the box alone. Click a clip to open it as an mp4.
+frame is held while the green box moves and turns into place. Click a clip to open it as an mp4.
 
 All clips were generated and edited with Wan 2.2 T2V-A14B at 832x480 and 81 frames, with source
 and edit seeds fixed (42 and 0), and picked from a larger set. The prompts and edits are in
