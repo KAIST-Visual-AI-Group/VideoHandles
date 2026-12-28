@@ -16,8 +16,8 @@
 
 **TL;DR** VideoHandles applies a 3D transform to an object in a video, with no training.
 
-> This release uses the recent video model **Wan 2.2**, unlike the official version in the
-> paper, which uses Open-Sora.
+> This release uses the recent video model [**Wan 2.2**](https://github.com/Wan-Video/Wan2.2), unlike the
+> official version in the paper, which uses [Open-Sora 1.2](https://github.com/hpcaitech/Open-Sora/tree/v1.2.0).
 
 ## Results
 
@@ -32,20 +32,6 @@
   <tr><td colspan="2" align="center"><a href="assets/teapot.mp4"><img src="assets/teapot.webp" alt="teapot" width="100%"></a></td></tr>
   <tr><td colspan="2" align="center"><a href="assets/scooter.mp4"><img src="assets/scooter.webp" alt="scooter" width="100%"></a></td></tr>
 </table>
-
-The dashed white box marks the object's old pose and the green box its new one. The first
-frame is held while the green box moves and turns into place. Click a clip to open it as an mp4.
-
-All clips were generated and edited with Wan 2.2 T2V-A14B at 832x480 and 81 frames, with source
-and edit seeds fixed (42 and 0), and picked from a larger set. The prompts and edits are in
-[`examples/`](examples). The runs used the fp16 weights repackaged by Comfy-Org.
-
-### Limitations
-
-A new object can appear where the original one stood, which
-another `--seed` or a more precise `--bg_prompt` does not always fix; the pumpkin above leaves
-a dark table behind. Fine details such as printed panels can change, and so can the background
-right behind the object. Rotations beyond about 40° were not tested with this model.
 
 ## Installation
 
@@ -125,7 +111,7 @@ The algorithm is the same: source features are moved along 3D correspondences an
 latent is optimised to match them. Wan needed these changes:
 
 - Queries, keys and values come from four of Wan's joint space-time attention blocks. The
-  paper used the spatial attention blocks of Open-Sora.
+  paper used the spatial attention blocks of Open-Sora 1.2.
 - The gradient is normalised and applied only around the object's new place.
 - The object's old place starts from a smooth blend of its surroundings and can follow a short
   background prompt instead of an empty one.
