@@ -16,5 +16,4 @@ fetch() {  # name, url, commit
 }
 mkdir -p third_party
 fetch Depth-Anything-3 https://github.com/ByteDance-Seed/Depth-Anything-3 3d835ec1a5802d64a8b8b15f817a1ab54809bfe4
-fetch vggt-omega https://github.com/facebookresearch/vggt-omega 48b23c8ce72c9a8fcf987f0d7f43d8e4870759f6
 echo "Done. Run: conda activate $ENV"

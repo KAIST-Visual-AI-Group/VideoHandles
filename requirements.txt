@@ -11,7 +11,7 @@ imageio[ffmpeg]
 opencv-python-headless
 einops
 tqdm
-# Depth Anything 3 and VGGT-Omega
+# Depth Anything 3
 matplotlib
 roma
 trimesh

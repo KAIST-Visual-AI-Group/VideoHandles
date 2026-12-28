@@ -4,7 +4,11 @@
 
 ### Editing 3D Object Compositions in Videos Using Video Generative Priors
 
-[Juil Koo](https://63days.github.io) · Paul Guerrero · Chun-Hao Paul Huang · Duygu Ceylan · Minhyuk Sung
+[Juil Koo](https://63days.github.io) ·
+[Paul Guerrero](https://paulguerrero.net/) ·
+[Chun-Hao Paul Huang](https://paulchhuang.wixsite.com/chhuang) ·
+[Duygu Ceylan](https://www.duygu-ceylan.com/) ·
+[Minhyuk Sung](https://mhsung.github.io/)
 
 **CVPR 2025**
 
@@ -12,12 +16,18 @@
 [![Project page](https://img.shields.io/badge/Project-Page-2f80ed)](https://videohandles.github.io)
 [![Model](https://img.shields.io/badge/Model-Wan%202.2%20T2V--A14B-3aa65b)](https://huggingface.co/Wan-AI/Wan2.2-T2V-A14B-Diffusers)
 
+<img src="assets/teaser.webp" alt="Input videos with the planned move and edited videos" width="80%">
+
+<sub>Results from the paper. Top: input video, bottom: edited video.</sub>
+
 </div>
 
 **TL;DR** VideoHandles applies a 3D transform to an object in a video, with no training.
 
-> This release uses the recent video model [**Wan 2.2**](https://github.com/Wan-Video/Wan2.2), unlike the
-> official version in the paper, which uses [Open-Sora 1.2](https://github.com/hpcaitech/Open-Sora/tree/v1.2.0).
+> This release uses the recent video model [**Wan 2.2**](https://github.com/Wan-Video/Wan2.2) and 3D
+> reconstruction model [**Depth Anything 3**](https://github.com/ByteDance-Seed/Depth-Anything-3), unlike the
+> official version in the paper, which uses [Open-Sora 1.2](https://github.com/hpcaitech/Open-Sora/tree/v1.2.0)
+> and [DUSt3R](https://github.com/naver/dust3r).
 
 ## Results
 
@@ -42,82 +52,58 @@ bash install.sh
 conda activate videohandles_wan
 ```
 
-This creates a Python 3.10 environment with PyTorch 2.7.1 (CUDA 12.8) and clones the 3D
-models into `third_party/`. The weights download on first use, except for VGGT-Ω:
-
-| Model | Weights | Licence of the weights |
-|---|---|---|
-| Wan 2.2 T2V-A14B | [`Wan-AI/Wan2.2-T2V-A14B-Diffusers`](https://huggingface.co/Wan-AI/Wan2.2-T2V-A14B-Diffusers) (automatic, about 126 GB for the two transformers) | Apache 2.0 |
-| Depth Anything 3 | [`depth-anything/DA3-GIANT-1.1`](https://huggingface.co/depth-anything/DA3-GIANT-1.1) (automatic) | **CC BY-NC 4.0, non-commercial** |
-| | [`depth-anything/DA3-BASE`](https://huggingface.co/depth-anything/DA3-BASE), smaller | Apache 2.0 |
-| VGGT-Ω (optional) | request access at [facebookresearch/vggt-omega](https://github.com/facebookresearch/vggt-omega), then pass `--vggt_ckpt` | **FAIR Noncommercial** |
-
-Measured on one RTX PRO 6000 (96 GB): generating a clip takes about 10 minutes and 30 GB of
-GPU memory, an edit about 21 minutes and 60 GB.
+The model weights (Wan 2.2 T2V-A14B, Depth Anything 3, Grounding DINO and SAM 2) download on
+first use. Wan 2.2 alone takes about 126 GB of disk space, and an edit needs about 60 GB of GPU memory.
 
 ## Usage
 
 ```bash
-export PYTHONPATH=.:third_party/Depth-Anything-3/src:third_party/vggt-omega
+export PYTHONPATH=.:third_party/Depth-Anything-3/src
 ```
 
-**1. Generate a source video.** This also saves the denoising trajectory that the edit needs.
+**1. Generate a source video**
 
 ```bash
 python generate_video_wan.py --name bench --prompt "A single wooden park bench stands on a wide green lawn, left of the center, with tall trees far in the background. The camera tracks sideways to the right."
 ```
 
-**2. Segment the object** by name, with Grounding DINO and SAM 2.
+**2. Segment the object**
 
 ```bash
 python preprocessing/segment_object_wan.py --dir data/wan/bench --object "wooden bench"
 ```
 
-**3. Reconstruct the scene.** Add `--model vggt_omega` to switch from Depth Anything 3.
+**3. Reconstruct the scene**
 
 ```bash
 python preprocessing/reconstruct_wan.py --dir data/wan/bench
 ```
 
-**4. Edit.** Check the planned position first with `--layout_only`, which takes seconds.
+**4. Edit**
 
 ```bash
 python inference/edit_video_wan.py --dir data/wan/bench --tag right --tx 0.25 \
     --bg_prompt "An empty wide green lawn with short grass, tall trees far in the background."
 ```
 
-To repeat the examples above, run step 1 with `--prompt_file examples/prompts.json`, steps 2
-and 3 for each clip with the `object` name given there, and step 4 with `--jobs examples/edits.json`.
+The result is saved in `outputs/wan/bench_right/`. Add `--layout_only` to preview the move in seconds.
 
-The result is in `outputs/wan/bench_right/`: `video.mp4`, `source_move.mp4`,
-`side_by_side.mp4`, `layout.jpg` and `meta.json` with every setting.
+| Argument | Meaning |
+|---|---|
+| `--tx --ty --tz` | Move right, up and away from the camera, in frame widths |
+| `--rot_axis --rot_angle` | Rotation about the object's centre, in degrees |
+| `--bg_prompt` | What should appear where the object was |
+| `--fg_warp_end` | Set to 12 to keep more detail when the object is moved without rotation |
+| `--seed` | Try another one if the result has artifacts |
 
-| Argument | Default | Meaning |
-|---|---|---|
-| `--tx --ty --tz` | 0 | Move right, up and away from the camera. 1.0 is the frame width at the object's depth, so `--tx 0.25` is a quarter of the frame |
-| `--rot_axis --rot_angle` | `0 1 0`, 0 | Rotation about the object's centre, in degrees |
-| `--bg_prompt` | empty | What should appear where the object was. Set it if something unwanted shows up there |
-| `--lr` | 0.05 | Strength of the guidance. Too high gives glowing or discoloured objects |
-| `--fg_warp_end` | 3 | Steps that start from the moved source latent. 12 keeps the object's details better when it is moved without rotation |
-| `--vacated_fill_end` | 15 | Steps in which the object's old place starts from its surroundings. 0 starts from noise and more often leaves a new object there |
-| `--guidance_end` | 25 | Number of guided steps, out of 40 |
-| `--layers` | `8 12 16 20` | Attention blocks whose features are matched |
-| `--mask_dilation` | 2 | Margin around the edited area, in latent pixels |
-| `--seed` | 0 | Noise in the edited area |
+The prompts and edits of the examples above are in [`examples/`](examples). Pass them with
+`--prompt_file examples/prompts.json` in step 1 and `--jobs examples/edits.json` in step 4.
 
-### Differences from the paper
+### Other changes from the paper
 
-The algorithm is the same: source features are moved along 3D correspondences and the
-latent is optimised to match them. Wan needed these changes:
-
-- Queries, keys and values come from four of Wan's joint space-time attention blocks. The
-  paper used the spatial attention blocks of Open-Sora 1.2.
+- Features come from four of Wan's joint space-time attention blocks instead of spatial attention.
 - The gradient is normalised and applied only around the object's new place.
-- The object's old place starts from a smooth blend of its surroundings and can follow a short
-  background prompt instead of an empty one.
-- When an object is rotated, the model paints the sides that the source video never showed.
-- The scene is reconstructed with a newer model than the paper's DUSt3R.
-- Depth at the object's outline is cleaned before the object is moved.
+- The object's old place starts from a smooth blend of its surroundings and can follow a background prompt.
 
 ## Citation
 
@@ -132,8 +118,9 @@ latent is optimised to match them. Wan needed these changes:
 
 ## Acknowledgements
 
-[Wan](https://github.com/Wan-Video/Wan2.2), [Diffusers](https://github.com/huggingface/diffusers),
+We would like to thank [Yunhong Min](https://myh4832.github.io/) for his assistance with experiments.
+
+This code builds on [Wan](https://github.com/Wan-Video/Wan2.2), [Diffusers](https://github.com/huggingface/diffusers),
 [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3),
-[VGGT-Ω](https://github.com/facebookresearch/vggt-omega),
 [SAM 2](https://github.com/facebookresearch/sam2),
 and [Grounding DINO](https://github.com/IDEA-Research/GroundingDINO).

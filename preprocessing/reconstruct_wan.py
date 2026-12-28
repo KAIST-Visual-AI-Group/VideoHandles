@@ -1,11 +1,6 @@
-"""Step 3 (Wan) - reconstruct the scene and mark the object's 3D points.
+"""Step 3 (Wan) - reconstruct the scene with Depth Anything 3 and mark the object's 3D points.
 
     python preprocessing/reconstruct_wan.py --dir data/wan/bench
-
-VideoHandles only needs depth and cameras per frame, so the reconstruction model can be
-swapped:
-  da3     Depth Anything 3 (default). Pick the weights with --da3_model.
-  vggt_omega  VGGT-Omega. Needs approved access to its checkpoint (--vggt_ckpt).
 
 Writes <dir>/scene.npz: pts3d [N,3], pts_mask [N], pts_frame [N], w2c [T,4,4], K [T,3,3] in pixels of
 the original frame, image_size (H,W).
@@ -62,51 +57,29 @@ def unproject(depth, w2c, K):
     return np.stack(pts)
 
 
-def _full_frame(depth, conf, w2c34, K, size):
-    """Common output for models that resize frames without cropping."""
-    T, h, w = depth.shape
-    w2c = np.tile(np.eye(4), (T, 1, 1))
-    w2c[:, :3] = np.asarray(w2c34)[:, :3]
-    scale = np.diag([size[1] / w, size[0] / h, 1.0])
-    return depth, conf, w2c, np.asarray(K).astype(np.float64), scale, lambda m: np.asarray(m.resize((w, h), Image.NEAREST))
-
-
 class DA3:
-    def __init__(self, name=DA3_MODEL):
+    def __init__(self):
         from depth_anything_3.api import DepthAnything3
-        self.model = DepthAnything3.from_pretrained(name).to("cuda").eval()
+        self.model = DepthAnything3.from_pretrained(DA3_MODEL).to("cuda").eval()
 
-    def __call__(self, files, size):
+    def __call__(self, files):
+        """Depth and confidence [T,h,w], w2c [T,4,4] and K [T,3,3] in pixels of the depth map."""
         # The first view is the reference; the ray head gives the more accurate poses.
         p = self.model.inference(files, process_res=504, use_ray_pose=True, ref_view_strategy="first")
-        return _full_frame(np.asarray(p.depth), np.asarray(p.conf), p.extrinsics, p.intrinsics, size)
-
-
-class VGGTOmega:
-    def __init__(self, ckpt):
-        from vggt_omega.models import VGGTOmega as Net
-        self.model = Net().to("cuda").eval()
-        self.model.load_state_dict(torch.load(ckpt, map_location="cpu", weights_only=True))
-
-    @torch.inference_mode()
-    def __call__(self, files, size):
-        from vggt_omega.utils.load_fn import load_and_preprocess_images
-        from vggt_omega.utils.pose_enc import encoding_to_camera
-        assert 0.5 <= size[0] / size[1] <= 2.0, "VGGT-Omega would crop this aspect ratio"
-        x = load_and_preprocess_images(files, image_resolution=512).to("cuda")
-        out = self.model(x)
-        w2c, K = encoding_to_camera(out["pose_enc"], x.shape[-2:])
-        depth, conf = (out[k].float().cpu().numpy().reshape(len(files), *x.shape[-2:]) for k in ("depth", "depth_conf"))
-        return _full_frame(depth, conf, w2c[0].float().cpu().numpy(), K[0].float().cpu().numpy(), size)
+        w2c = np.tile(np.eye(4), (len(files), 1, 1))
+        w2c[:, :3] = np.asarray(p.extrinsics)[:, :3]
+        return np.asarray(p.depth), np.asarray(p.conf), w2c, np.asarray(p.intrinsics).astype(np.float64)
 
 
 def run(model, d, out="scene.npz", bg_conf_percentile=5):
     files = sorted(str(f) for f in (d / "frames").glob("*.png"))
     W0, H0 = Image.open(files[0]).size
     t0 = time.time()
-    # K maps to the model's pixels, `scale` from there to the original frame
-    depth, conf, w2c, K, scale, fit = model(files, (H0, W0))
-    masks = np.stack([fit(Image.open(f.replace("/frames/", "/masks/"))) > 127 for f in files])
+    depth, conf, w2c, K = model(files)
+    h, w = depth.shape[1:]
+    scale = np.diag([W0 / w, H0 / h, 1.0])  # from the depth map to the original frame
+    masks = [Image.open(f.replace("/frames/", "/masks/")).resize((w, h), Image.NEAREST) for f in files]
+    masks = np.stack([np.asarray(m) for m in masks]) > 127
     pts = unproject(clean_object_depth(depth, masks), w2c, K)
     # keep every object point, but drop the least certain background
     keep = (conf > np.percentile(conf, bg_conf_percentile)) | masks
@@ -119,11 +92,8 @@ def run(model, d, out="scene.npz", bg_conf_percentile=5):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--dir", required=True, nargs="+", help="one or more scene folders")
-    p.add_argument("--model", default="da3", choices=["da3", "vggt_omega"])
-    p.add_argument("--da3_model", default=DA3_MODEL)
-    p.add_argument("--vggt_ckpt", default="weights/vggt_omega_1b_512.pt")
     p.add_argument("--out", default="scene.npz")
     a = p.parse_args()
-    model = {"da3": lambda: DA3(a.da3_model), "vggt_omega": lambda: VGGTOmega(a.vggt_ckpt)}[a.model]()
+    model = DA3()
     for d in a.dir:
         run(model, Path(d), a.out)
