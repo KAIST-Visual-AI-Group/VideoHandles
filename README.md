@@ -16,9 +16,7 @@
 [![Project page](https://img.shields.io/badge/Project-Page-2f80ed)](https://videohandles.github.io)
 [![Model](https://img.shields.io/badge/Model-Wan%202.2%20T2V--A14B-3aa65b)](https://huggingface.co/Wan-AI/Wan2.2-T2V-A14B-Diffusers)
 
-<img src="assets/teaser.webp" alt="Input videos with the planned move and edited videos" width="80%">
-
-<sub>Results from the paper. Top: input video, bottom: edited video.</sub>
+<img src="assets/teaser.png" alt="VideoHandles warps video features with a 3D reconstruction and guides the edit with them" width="100%">
 
 </div>
 
@@ -118,7 +116,7 @@ The prompts and edits of the examples above are in [`examples/`](examples). Pass
 
 ## Acknowledgements
 
-We would like to thank [Yunhong Min](https://myh4832.github.io/) for his assistance with experiments.
+We are deeply grateful to [Yunhong Min](https://myh4832.github.io/) for generously helping us with the experiments.
 
 This code builds on [Wan](https://github.com/Wan-Video/Wan2.2), [Diffusers](https://github.com/huggingface/diffusers),
 [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3),
