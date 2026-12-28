@@ -3,8 +3,8 @@
     python inference/edit_video_wan.py --dir data/wan/bench --tx 0.2 --tag right
 
 --tx/--ty/--tz are right/up/away in the first camera, in units of the frame width at
-the object's depth. Writes <out_dir>/<name>_<tag>/{video.mp4, source_axes.mp4,
-side_by_side.mp4, layout.jpg, meta.json}; source_axes.mp4 shows the move as 3D axes. Several edits can share one model load with --jobs, a JSON
+the object's depth. Writes <out_dir>/<name>_<tag>/{video.mp4, source_move.mp4,
+side_by_side.mp4, layout.jpg, meta.json}; source_move.mp4 shows the planned move. Several edits can share one model load with --jobs, a JSON
 list of objects with the same keys as the arguments.
 """
 import argparse
@@ -20,7 +20,7 @@ from PIL import Image
 
 from videohandles_wan.backbone import NEGATIVE_PROMPT, WanBackbone
 from videohandles_wan.geometry import compute_correspondence, object_transform
-from videohandles_wan.visualize import draw_move, interpolate_cameras
+from videohandles_wan.visualize import draw_move
 from videohandles_wan.guidance import GuidanceConfig, edit
 
 
@@ -55,9 +55,8 @@ def run(bb, text, a):
     print(f"{out.name}: moved object covers {per_frame.min():.0%} to {per_frame.max():.0%} of its source area")
     if per_frame.min() < 0.3 and not a["layout_only"]:
         return print("stopped: the object leaves the frame, see", out / "layout.jpg")
-    w2c, K = interpolate_cameras(scene["w2c"], scene["K"], 4 * np.arange(len(scene["w2c"])))
-    axes = draw_move(src_video[:len(w2c)], w2c, K, scene["pts3d"][scene["pts_mask"]], M)
-    iio.imwrite(out / "source_axes.mp4", axes, fps=meta["fps"], codec="libx264", quality=9)
+    move, index = draw_move(src_video, scene, (a["tx"], a["ty"], a["tz"]), a["rot_axis"], a["rot_angle"])
+    iio.imwrite(out / "source_move.mp4", move, fps=meta["fps"], codec="libx264", quality=9)
     if a["layout_only"]:
         return print("layout", out)
 
@@ -74,8 +73,7 @@ def run(bb, text, a):
     video = bb.decode(z)
     fps = meta["fps"]
     iio.imwrite(out / "video.mp4", video, fps=fps, codec="libx264", quality=9)
-    n = min(len(video), len(axes))
-    iio.imwrite(out / "side_by_side.mp4", np.concatenate([axes[:n], video[:n]], 2), fps=fps, codec="libx264", quality=8)
+    iio.imwrite(out / "side_by_side.mp4", np.concatenate([move, video[index]], 2), fps=fps, codec="libx264", quality=8)
     info = dict(source=str(d), model=meta["model_path"], prompt=meta["prompt"], bg_prompt=a["bg_prompt"], source_seed=meta["seed"],
                 transform={k: a[k] for k in ("tx", "ty", "tz", "rot_axis", "rot_angle")},
                 guidance=dataclasses.asdict(cfg), seconds=round(time.time() - t0), peak_gpu_gb=round(peak, 1), log=log)

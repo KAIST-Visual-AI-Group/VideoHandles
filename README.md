@@ -1,46 +1,54 @@
-# VideoHandles: Editing 3D Object Compositions in Videos Using Video Generative Priors
+<div align="center">
 
-[Juil Koo](https://63days.github.io), Paul Guerrero, Chun-Hao Paul Huang, Duygu Ceylan, Minhyuk Sung<br>
-CVPR 2025 | [Paper](https://arxiv.org/abs/2503.01107) | [Project page](https://videohandles.github.io)
+# VideoHandles
+
+### Editing 3D Object Compositions in Videos Using Video Generative Priors
+
+[Juil Koo](https://63days.github.io) · Paul Guerrero · Chun-Hao Paul Huang · Duygu Ceylan · Minhyuk Sung
+
+**CVPR 2025**
+
+[![Paper](https://img.shields.io/badge/arXiv-2503.01107-b31b1b?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2503.01107)
+[![Project page](https://img.shields.io/badge/Project-Page-2f80ed)](https://videohandles.github.io)
+[![Model](https://img.shields.io/badge/Model-Wan%202.2%20T2V--A14B-3aa65b)](https://huggingface.co/Wan-AI/Wan2.2-T2V-A14B-Diffusers)
+
+</div>
 
 VideoHandles moves or rotates an object inside a generated video. The object is edited in
-3D, so it keeps its place in the scene while the camera moves. It needs no training: the video model's own features guide the edit.
+3D, so it keeps its place in the scene while the camera moves. It needs no training: the
+video model's own features guide the edit.
 
 > **This release runs on Wan 2.2.** The results in the paper were made with older video
 > models such as Open-Sora, which are not part of this release. Expect results that look
 > different from the paper, and do not use this code to reproduce its reported numbers.
 
-## Results with Wan 2.2
+## Results
 
-Left: source video. The dashed axes mark where the object is and the solid axes where it is
-moved to (red is right, green is up, blue points towards the camera). Right: the edited video.
+<table>
+  <tr>
+    <th width="50%">Source video and planned move</th>
+    <th width="50%">Edited video</th>
+  </tr>
+  <tr><td colspan="2" align="center"><b>Rotate 30°</b><br><a href="assets/scooter.mp4"><img src="assets/scooter.webp" alt="scooter: rotate 30°" width="100%"></a></td></tr>
+  <tr><td colspan="2" align="center"><b>Rotate 35° and move right</b><br><a href="assets/chest.mp4"><img src="assets/chest.webp" alt="chest: rotate 35° and move right" width="100%"></a></td></tr>
+  <tr><td colspan="2" align="center"><b>Rotate 25° and move right</b><br><a href="assets/van.mp4"><img src="assets/van.webp" alt="van: rotate 25° and move right" width="100%"></a></td></tr>
+  <tr><td colspan="2" align="center"><b>Rotate 30° and move right</b><br><a href="assets/pumpkin.mp4"><img src="assets/pumpkin.webp" alt="pumpkin: rotate 30° and move right" width="100%"></a></td></tr>
+  <tr><td colspan="2" align="center"><b>Move right</b><br><a href="assets/tent.mp4"><img src="assets/tent.webp" alt="tent: move right" width="100%"></a></td></tr>
+  <tr><td colspan="2" align="center"><b>Move right</b><br><a href="assets/teapot.mp4"><img src="assets/teapot.webp" alt="teapot: move right" width="100%"></a></td></tr>
+  <tr><td colspan="2" align="center"><b>Move right</b><br><a href="assets/chess.mp4"><img src="assets/chess.webp" alt="chess: move right" width="100%"></a></td></tr>
+</table>
 
-**Rotate 30°** (`--rot_angle 30`)<br>
-![scooter](assets/scooter.webp)
-
-**Rotate 35° and move right** (`--tx 0.3 --rot_angle -35`)<br>
-![chest](assets/chest.webp)
-
-**Rotate 25° and move right** (`--tx 0.3 --rot_angle 25`)<br>
-![van](assets/van.webp)
-
-**Rotate 30° and move right** (`--tx 0.3 --rot_angle 30`)<br>
-![pumpkin](assets/pumpkin.webp)
-
-**Move right** (`--tx 0.3 --fg_warp_end 12`)<br>
-![tent](assets/tent.webp)
-
-**Move right** (`--tx 0.25`)<br>
-![teapot](assets/teapot.webp)
-
-**Move right** (`--tx 0.35`)<br>
-![chess](assets/chess.webp)
+The dashed white box marks the object's old pose and the green box its new one. The first
+frame is held while the box moves: a copy of the object slides along with it, and a rotation is
+shown by the box alone. Click a clip to open it as an mp4.
 
 All clips were generated and edited with Wan 2.2 T2V-A14B at 832x480 and 81 frames, with source
 and edit seeds fixed (42 and 0), and picked from a larger set. The prompts and edits are in
 [`examples/`](examples). The runs used the fp16 weights repackaged by Comfy-Org.
 
-**What does not work yet.** A new object can appear where the original one stood, which
+### Limitations
+
+A new object can appear where the original one stood, which
 another `--seed` or a more precise `--bg_prompt` does not always fix; the pumpkin above leaves
 a dark table behind. Fine details such as printed panels can change, and so can the background
 right behind the object. Rotations beyond about 40° were not tested with this model.
@@ -48,6 +56,8 @@ right behind the object. Rotations beyond about 40° were not tested with this m
 ## Installation
 
 ```bash
+git clone https://github.com/KAIST-Visual-AI-Group/VideoHandles.git
+cd VideoHandles
 bash install.sh
 conda activate videohandles_wan
 ```
@@ -99,7 +109,7 @@ python inference/edit_video_wan.py --dir data/wan/bench --tag right --tx 0.25 \
 To repeat the examples above, run step 1 with `--prompt_file examples/prompts.json`, steps 2
 and 3 for each clip with the `object` name given there, and step 4 with `--jobs examples/edits.json`.
 
-The result is in `outputs/wan/bench_right/`: `video.mp4`, `source_axes.mp4`,
+The result is in `outputs/wan/bench_right/`: `video.mp4`, `source_move.mp4`,
 `side_by_side.mp4`, `layout.jpg` and `meta.json` with every setting.
 
 | Argument | Default | Meaning |
