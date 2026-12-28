@@ -97,11 +97,6 @@ The result is saved in `outputs/wan/bench_right/`. Add `--layout_only` to previe
 The prompts and edits of the examples above are in [`examples/`](examples). Pass them with
 `--prompt_file examples/prompts.json` in step 1 and `--jobs examples/edits.json` in step 4.
 
-### Differences from the paper
-
-We take the features from Wan's joint space-time attention blocks, while the paper takes them from
-Open-Sora's spatial attention blocks.
-
 ## Citation
 
 ```bibtex
